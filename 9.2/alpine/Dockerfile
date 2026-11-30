@@ -8,10 +8,7 @@ FROM alpine:3.24 AS base
 
 FROM base AS build
 
-ENV VALKEY_DOWNLOAD_SHA fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71
-
-ADD "https://github.com/valkey-io/valkey/archive/refs/tags/9.2.1.tar.gz" /valkey.tar.gz
-
+# install the build toolchain before fetching the source so a version bump reuses this layer
 RUN set -eux; \
 	\
 	apk add --no-cache \
@@ -40,7 +37,13 @@ RUN set -eux; \
 	make -j "$(nproc)"; \
 	make install; \
 	cd /; \
-	rm -rf /tmp/libbacktrace; \
+	rm -rf /tmp/libbacktrace
+
+ENV VALKEY_DOWNLOAD_SHA fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71
+
+ADD "https://github.com/valkey-io/valkey/archive/refs/tags/9.2.1.tar.gz" /valkey.tar.gz
+
+RUN set -eux; \
 	\
 			echo "$VALKEY_DOWNLOAD_SHA *valkey.tar.gz" | sha256sum -c -; \
 		\
@@ -72,7 +75,7 @@ RUN set -eux; \
 	grep -F "cd jemalloc && ./configure $extraJemallocConfigureFlags " /usr/src/valkey/deps/Makefile; \
 	\
 	echo "Version 9.2.1 is 8.1 or higher - enabling USE_FAST_FLOAT"; \
-			export BUILD_TLS=yes USE_FAST_FLOAT=yes; \
+	export BUILD_TLS=yes USE_FAST_FLOAT=yes; \
 	export BUILD_ZSTD=yes; \
 	export USE_LIBBACKTRACE=yes; \
 	make -C /usr/src/valkey -j "$(nproc)" all; \
@@ -95,8 +98,6 @@ RUN set -eux; \
 
 FROM base
 
-ENV VALKEY_VERSION 9.2.1
-
 LABEL org.opencontainers.image.source="https://github.com/valkey-io/valkey"
 
 # add our user and group first to make sure their IDs get assigned consistently, regardless of whatever dependencies get added
@@ -117,6 +118,9 @@ RUN set -eux; \
 		# add tini to act as PID 1 and reap orphaned/zombie processes
 		tini \
 	;
+
+# set after the user and runtime dependency layers so a version bump does not invalidate them
+ENV VALKEY_VERSION 9.2.1
 
 # Install valkey built earlier
 COPY --from=build /usr/local /usr/local
