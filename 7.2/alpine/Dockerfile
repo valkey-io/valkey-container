@@ -8,10 +8,7 @@ FROM alpine:3.24 AS base
 
 FROM base AS build
 
-ENV VALKEY_DOWNLOAD_SHA 7e406094842e34a386edf0253db779af598d1c5205fceda87c758856d202b121
-
-ADD "https://github.com/valkey-io/valkey/archive/refs/tags/7.2.16.tar.gz" /valkey.tar.gz
-
+# install the build toolchain before fetching the source so a version bump reuses this layer
 RUN set -eux; \
 	\
 	apk add --no-cache \
@@ -37,7 +34,13 @@ RUN set -eux; \
 	make -j "$(nproc)"; \
 	make install; \
 	cd /; \
-	rm -rf /tmp/libbacktrace; \
+	rm -rf /tmp/libbacktrace
+
+ENV VALKEY_DOWNLOAD_SHA 7e406094842e34a386edf0253db779af598d1c5205fceda87c758856d202b121
+
+ADD "https://github.com/valkey-io/valkey/archive/refs/tags/7.2.16.tar.gz" /valkey.tar.gz
+
+RUN set -eux; \
 	\
 			echo "$VALKEY_DOWNLOAD_SHA *valkey.tar.gz" | sha256sum -c -; \
 		\
@@ -90,8 +93,6 @@ RUN set -eux; \
 
 FROM base
 
-ENV VALKEY_VERSION 7.2.16
-
 LABEL org.opencontainers.image.source="https://github.com/valkey-io/valkey"
 
 # add our user and group first to make sure their IDs get assigned consistently, regardless of whatever dependencies get added
@@ -112,6 +113,9 @@ RUN set -eux; \
 		# add tini to act as PID 1 and reap orphaned/zombie processes
 		tini \
 	;
+
+# set after the user and runtime dependency layers so a version bump does not invalidate them
+ENV VALKEY_VERSION 7.2.16
 
 # Install valkey built earlier
 COPY --from=build /usr/local /usr/local

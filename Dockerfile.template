@@ -8,10 +8,7 @@ FROM debian:{{ .debian.version }}-slim AS base
 
 FROM base AS build
 
-ENV VALKEY_DOWNLOAD_SHA {{ .sha256 // error("no sha256 for \(.version) (\(env.version))") }}
-
-ADD "{{ .url }}" /valkey.tar.gz
-
+# install the build toolchain before fetching the source so a version bump reuses this layer
 RUN set -eux; \
 	\
 {{ if env.variant == "alpine" then ( -}}
@@ -43,7 +40,7 @@ RUN set -eux; \
 	make -j "$(nproc)"; \
 	make install; \
 	cd /; \
-	rm -rf /tmp/libbacktrace; \
+	rm -rf /tmp/libbacktrace
 {{ ) else ( -}}
 	apt-get update; \
 	apt-get install -y --no-install-recommends \
@@ -56,10 +53,19 @@ RUN set -eux; \
 		libzstd-dev \
 		pkg-config \
 {{ ) else "" end -}}
+{{ if .version == "unstable" or ( (.version | split(".") | .[0] | tonumber) * 100 + (.version | split(".") | .[1] | tonumber) ) >= 801 then ( -}}
+		g++ \
+{{ ) else "" end -}}
 		make \
 	; \
-	rm -rf /var/lib/apt/lists/*; \
+	rm -rf /var/lib/apt/lists/*
 {{ ) end -}}
+
+ENV VALKEY_DOWNLOAD_SHA {{ .sha256 // error("no sha256 for \(.version) (\(env.version))") }}
+
+ADD "{{ .url }}" /valkey.tar.gz
+
+RUN set -eux; \
 	\
 	{{ if .version == "unstable" then ( -}}
 		echo "Unstable Valkey version, do not compare SHA256SUM" ;\
@@ -96,21 +102,9 @@ RUN set -eux; \
 	\
 {{ if .version == "unstable" then ( -}}
 	echo "Unstable version detected — enabling USE_FAST_FLOAT"; \
-	{{ if env.variant == "alpine" then ( -}}
-	{{ ) else ( -}}
-		apt-get update; \
-		apt-get install -y --no-install-recommends g++; \
-		rm -rf /var/lib/apt/lists/*; \
-	{{ ) end -}}
 	export BUILD_TLS=yes USE_FAST_FLOAT=yes; \
 {{ ) elif ( (.version | split(".") | .[0] | tonumber) * 100 + (.version | split(".") | .[1] | tonumber) ) >= 801 then ( -}}
 	echo "Version {{ .version }} is 8.1 or higher - enabling USE_FAST_FLOAT"; \
-	{{ if env.variant == "alpine" then ( -}}
-	{{ ) else ( -}}
-		apt-get update; \
-		apt-get install -y --no-install-recommends g++; \
-		rm -rf /var/lib/apt/lists/*; \
-	{{ ) end -}}
 	export BUILD_TLS=yes USE_FAST_FLOAT=yes; \
 {{ ) else ( -}}
 	export BUILD_TLS=yes; \
@@ -165,8 +159,6 @@ RUN set -eux; \
 
 FROM base
 
-ENV VALKEY_VERSION {{ .version }}
-
 LABEL org.opencontainers.image.source="https://github.com/valkey-io/valkey"
 
 # add our user and group first to make sure their IDs get assigned consistently, regardless of whatever dependencies get added
@@ -206,6 +198,9 @@ RUN set -eux; \
 	; \
 	rm -rf /var/lib/apt/lists/*
 {{ ) end -}}
+
+# set after the user and runtime dependency layers so a version bump does not invalidate them
+ENV VALKEY_VERSION {{ .version }}
 
 # Install valkey built earlier
 COPY --from=build /usr/local /usr/local

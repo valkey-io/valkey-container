@@ -8,10 +8,7 @@ FROM alpine:3.23 AS base
 
 FROM base AS build
 
-ENV VALKEY_DOWNLOAD_SHA 0000000000000000000000000000000000000000000000000000000000000000
-
-ADD "https://github.com/valkey-io/valkey/archive/unstable.tar.gz" /valkey.tar.gz
-
+# install the build toolchain before fetching the source so a version bump reuses this layer
 RUN set -eux; \
 	\
 	apk add --no-cache \
@@ -40,7 +37,13 @@ RUN set -eux; \
 	make -j "$(nproc)"; \
 	make install; \
 	cd /; \
-	rm -rf /tmp/libbacktrace; \
+	rm -rf /tmp/libbacktrace
+
+ENV VALKEY_DOWNLOAD_SHA 0000000000000000000000000000000000000000000000000000000000000000
+
+ADD "https://github.com/valkey-io/valkey/archive/unstable.tar.gz" /valkey.tar.gz
+
+RUN set -eux; \
 	\
 			echo "Unstable Valkey version, do not compare SHA256SUM" ;\
 		\
@@ -72,7 +75,7 @@ RUN set -eux; \
 	grep -F "cd jemalloc && ./configure $extraJemallocConfigureFlags " /usr/src/valkey/deps/Makefile; \
 	\
 	echo "Unstable version detected — enabling USE_FAST_FLOAT"; \
-			export BUILD_TLS=yes USE_FAST_FLOAT=yes; \
+	export BUILD_TLS=yes USE_FAST_FLOAT=yes; \
 	export BUILD_ZSTD=yes; \
 	export USE_LIBBACKTRACE=yes; \
 	make -C /usr/src/valkey -j "$(nproc)" all; \
@@ -95,8 +98,6 @@ RUN set -eux; \
 
 FROM base
 
-ENV VALKEY_VERSION unstable
-
 LABEL org.opencontainers.image.source="https://github.com/valkey-io/valkey"
 
 # add our user and group first to make sure their IDs get assigned consistently, regardless of whatever dependencies get added
@@ -117,6 +118,9 @@ RUN set -eux; \
 		# add tini to act as PID 1 and reap orphaned/zombie processes
 		tini \
 	;
+
+# set after the user and runtime dependency layers so a version bump does not invalidate them
+ENV VALKEY_VERSION unstable
 
 # Install valkey built earlier
 COPY --from=build /usr/local /usr/local

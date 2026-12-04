@@ -8,10 +8,7 @@ FROM debian:trixie-slim AS base
 
 FROM base AS build
 
-ENV VALKEY_DOWNLOAD_SHA 2ab429a0450cb6f597186469d530d2a931c9ad4d6ba8156b9d6af2ce40dc0478
-
-ADD "https://github.com/valkey-io/valkey/archive/refs/tags/8.0.13.tar.gz" /valkey.tar.gz
-
+# install the build toolchain before fetching the source so a version bump reuses this layer
 RUN set -eux; \
 	\
 	apt-get update; \
@@ -23,7 +20,13 @@ RUN set -eux; \
 		libsystemd-dev \
 		make \
 	; \
-	rm -rf /var/lib/apt/lists/*; \
+	rm -rf /var/lib/apt/lists/*
+
+ENV VALKEY_DOWNLOAD_SHA 2ab429a0450cb6f597186469d530d2a931c9ad4d6ba8156b9d6af2ce40dc0478
+
+ADD "https://github.com/valkey-io/valkey/archive/refs/tags/8.0.13.tar.gz" /valkey.tar.gz
+
+RUN set -eux; \
 	\
 			echo "$VALKEY_DOWNLOAD_SHA *valkey.tar.gz" | sha256sum -c -; \
 		\
@@ -76,8 +79,6 @@ RUN set -eux; \
 
 FROM base
 
-ENV VALKEY_VERSION 8.0.13
-
 LABEL org.opencontainers.image.source="https://github.com/valkey-io/valkey"
 
 # add our user and group first to make sure their IDs get assigned consistently, regardless of whatever dependencies get added
@@ -96,6 +97,9 @@ RUN set -eux; \
 		tini \
 	; \
 	rm -rf /var/lib/apt/lists/*
+
+# set after the user and runtime dependency layers so a version bump does not invalidate them
+ENV VALKEY_VERSION 8.0.13
 
 # Install valkey built earlier
 COPY --from=build /usr/local /usr/local
