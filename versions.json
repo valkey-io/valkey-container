@@ -51,7 +51,7 @@
       "version": "trixie"
     },
     "alpine": {
-      "version": "3.23"
+      "version": "3.25"
     }
   },
   "9.1": {
