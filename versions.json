@@ -22,14 +22,14 @@
     }
   },
   "8.1": {
-    "version": "8.1.12",
-    "url": "https://github.com/valkey-io/valkey/archive/refs/tags/8.1.12.tar.gz",
-    "sha256": "675bd143a4c42022f7ce10fb012a7a61e0a70b139ff166e3e63fca2bdf05027b",
+    "version": "8.1.13",
+    "url": "https://github.com/valkey-io/valkey/archive/refs/tags/8.1.13.tar.gz",
+    "sha256": "a7209703940c745f2b687c41d6f0b902e07037da2ba32093e9c5f29fa1fb9ccc",
     "debian": {
       "version": "trixie"
     },
     "alpine": {
-      "version": "3.24"
+      "version": "3.25"
     }
   },
   "9.0": {
