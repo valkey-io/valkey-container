@@ -104,6 +104,7 @@ RUN set -eux; \
 
 # runtime dependencies
 RUN set -eux; \
+	apk upgrade --no-cache busybox; \
 	apk add --no-cache \
 # add tzdata for https://github.com/docker-library/redis/issues/138
 		tzdata \
