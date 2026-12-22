@@ -40,5 +40,7 @@ runs:
         platforms: ${{ inputs.platforms }}
         tags: ${{ inputs.tags }}
         provenance: false
+        # Attestations need a registry push; they cannot be loaded into the local daemon.
+        sbom: ${{ inputs.push }}
         push: ${{ inputs.push }}
         load: ${{ inputs.load }}
