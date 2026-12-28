@@ -34,17 +34,19 @@ RUN set -eux; \
 	curl -fsSL 'https://download.valkey.io/packaging/GPG-KEY-valkey.asc' -o valkey-packaging-key.asc; \
 	gpg --batch --import valkey-packaging-key.asc; \
 	rm -f valkey-packaging-key.asc; \
-# pin the signing key to its known fingerprint: download.valkey.io serves
-# both the key and the index/packages it vouches for, so an unpinned import
-# trusts whatever key that origin happens to hand back. this key expires
-# 2029-04-15; when the build starts failing here, fetch and verify Valkey's
-# replacement key out of band and update the fingerprint below
-	gpg --batch --list-keys --with-colons \
-		| awk -F: '$1 == "fpr" { print $10 }' \
-		| grep -qx '8A7E329444EBA7A083C8B884568774152429690D'; \
 	\
 	curl -fsSL "$base/InRelease" -o InRelease; \
-	gpg --batch --verify InRelease; \
+# pin the signing key to its known fingerprint: download.valkey.io serves
+# both the key and the index/packages it vouches for, so an unpinned import
+# trusts whatever key that origin happens to hand back. Check the key that
+# made the signature, not just that the pinned key was imported: the last
+# field of VALIDSIG is the primary key's fingerprint, also when a subkey
+# signed. this key expires 2029-04-15; when the build starts failing here,
+# fetch and verify Valkey's replacement key out of band and update the
+# fingerprint below
+	gpg --batch --status-fd 1 --verify InRelease \
+		| awk '$1 == "[GNUPG:]" && $2 == "VALIDSIG" { print $NF }' \
+		| grep -qx '8A7E329444EBA7A083C8B884568774152429690D'; \
 	gpg --batch --output Release.txt --decrypt InRelease; \
 	\
 	curl -fsSL "$base/Packages" -o Packages; \
