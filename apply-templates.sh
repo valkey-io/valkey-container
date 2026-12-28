@@ -40,6 +40,7 @@ for version; do
 
 	for variant in debian alpine pkg; do
 		template='Dockerfile.template'
+		entrypoint='docker-entrypoint.sh'
 		if [ "$variant" = 'pkg' ]; then
 			# upstream publishes deb packages for GA releases only, so there is
 			# nothing to install for "unstable" or for a release candidate
@@ -47,6 +48,9 @@ for version; do
 				unstable/* | *-rc*) continue ;;
 			esac
 			template='Dockerfile-pkg.template'
+			# pkg appends VALKEY_EXTRA_FLAGS to server commands only, while the
+			# shared entrypoint keeps its existing behavior for debian and alpine
+			entrypoint='docker-entrypoint-pkg.sh'
 		fi
 
 		export version variant
@@ -62,6 +66,6 @@ for version; do
 			gawk -f "$jqt" "$template"
 		} > "$dir/Dockerfile"
 
-		cp -a docker-entrypoint.sh "$dir/"
+		cp -a "$entrypoint" "$dir/docker-entrypoint.sh"
 	done
 done

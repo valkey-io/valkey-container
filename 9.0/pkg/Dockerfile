@@ -95,9 +95,10 @@ ENV VALKEY_VERSION 9.0.9
 # protected-mode is off by default via ENV, not CMD: a derived image can
 # (and some of the shared tests do) replace CMD entirely, but ENV values
 # set here are inherited by anything built FROM this image, and
-# docker-entrypoint.sh appends $VALKEY_EXTRA_FLAGS after whatever
-# CMD/args it is given, so protected mode still ends up disabled
-# on every invocation path, including ones that supply their own CMD
+# docker-entrypoint.sh (from docker-entrypoint-pkg.sh) appends
+# $VALKEY_EXTRA_FLAGS whenever it starts valkey-server, valkey-sentinel or
+# their redis-* names, so protected mode still ends up disabled on every
+# server invocation path, including ones that supply their own CMD
 ENV VALKEY_EXTRA_FLAGS --protected-mode no
 
 LABEL org.opencontainers.image.source="https://github.com/valkey-io/valkey"

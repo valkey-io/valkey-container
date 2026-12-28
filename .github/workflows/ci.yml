@@ -230,7 +230,9 @@ jobs:
         with:
           context: "{{defaultContext}}"
           dockerfile: ./${{ matrix.meta.entries[0].directory }}/Dockerfile
-          platforms: linux/amd64,linux/arm64,linux/arm/v7,linux/ppc64le
+          # The pkg variant installs upstream's .deb packages, which are
+          # published for amd64 and arm64 only (see generate-stackbrew-library.sh).
+          platforms: ${{ endsWith(matrix.meta.entries[0].directory, '/pkg') && 'linux/amd64,linux/arm64' || 'linux/amd64,linux/arm64,linux/arm/v7,linux/ppc64le' }}
           tags: ${{ steps.modify_tags.outputs.tags }}
           push: ${{ env.PUBLISH_DOCKERHUB == 'true' || env.PUBLISH_GHCR == 'true' || env.PUBLISH_ECR == 'true' }}
           load: false

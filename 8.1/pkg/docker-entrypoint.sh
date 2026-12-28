@@ -25,13 +25,15 @@ um="$(umask)"
 if [ "$um" = '0022' ]; then
 	umask 0077
 fi
-
-# VALKEY_EXTRA_FLAGS holds valkey-server options, so only append it when that is
-# what we are about to run. Appending it unconditionally means anything else the
-# image is asked to run, such as `docker run valkey echo hi`, gets server flags
-# tacked onto it.
-if [ "$1" = 'valkey-server' ]; then
-	exec "$@" $VALKEY_EXTRA_FLAGS
-fi
+# VALKEY_EXTRA_FLAGS holds server options; this image sets it to
+# "--protected-mode no" by default. Append it only to the commands that take
+# those options, so anything else the image is asked to run, such as
+# `docker run valkey echo hi`, does not get server flags tacked onto it. The
+# redis-* names are the symlinks from the valkey-compat-redis package.
+case "$1" in
+	valkey-server | valkey-sentinel | redis-server | redis-sentinel)
+		exec "$@" $VALKEY_EXTRA_FLAGS
+		;;
+esac
 
 exec "$@"
